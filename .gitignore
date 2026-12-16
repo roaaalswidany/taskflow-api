@@ -8,3 +8,5 @@ dist/
 .windsurf/
 skills-lock.json
 src/generated/
+# Test coverage
+coverage/
