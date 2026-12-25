@@ -10,3 +10,5 @@ skills-lock.json
 src/generated/
 # Test coverage
 coverage/
+.env.docker
+!.env.docker.example
