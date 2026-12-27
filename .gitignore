@@ -12,3 +12,12 @@ src/generated/
 coverage/
 .env.docker
 !.env.docker.example
+
+# Build artifacts
+*.tsbuildinfo
+**/.next/
+**/node_modules/
+
+# Generated build artifacts
+*.tsbuildinfo
+**/.next/

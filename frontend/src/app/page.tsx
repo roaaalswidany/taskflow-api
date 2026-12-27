@@ -142,48 +142,29 @@ export default function Dashboard() {
     { label: "All tasks", value: total, note: "Across your workspace", symbol: "▤", tint: "#eaf1f4", color: "#466777" },
     { label: "To do", value: counts[0] ?? 0, note: "Ready when you are", symbol: "◷", tint: "#fff4e4", color: "#c28737" },
     { label: "In progress", value: counts[1] ?? 0, note: "Currently underway", symbol: "↗", tint: "#e7f5f1", color: "#0f9d8a" },
-    { label: "Completed", value: completed, note: `${completion}% completion rate`, symbol: "✓", tint: "#edf1ec", color: "#718b78" },
+    { label: "Completed", value: `${completion}%`, note: `${completed} tasks finished`, symbol: "✓", tint: "#edf1ec", color: "#718b78" },
   ];
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <Brand />
-        <div className="side-label">TASK VIEWS</div>
-        <button
-          type="button"
-          className={`side-link ${query.status === "" ? "active" : ""}`}
-          aria-pressed={query.status === ""}
-          onClick={() => setFilter({ status: "" })}
-        >
-          <span className="side-icon">▦</span><span className="side-link-label">All tasks</span>
-          <span className="side-count">{total}</span>
-        </button>
-        {statuses.map((status, index) => (
-          <button
-            type="button"
-            key={status}
-            className={`side-link ${query.status === status ? "active" : ""}`}
-            aria-pressed={query.status === status}
-            onClick={() => setFilter({ status })}
-          >
-            <span className="side-icon">{status === "TODO" ? "◷" : status === "IN_PROGRESS" ? "↗" : "✓"}</span>
-            <span className="side-link-label">{labels[status]}</span>
-            <span className="side-count">{counts[index] ?? 0}</span>
-          </button>
-        ))}
+        <div className="side-label">Workspace</div>
+        <div className="side-link active"><span className="side-icon">▦</span><span>Overview</span></div>
+        <div className="side-link"><span className="side-icon">☷</span><span>My tasks</span></div>
+        <div className="side-link"><span className="side-icon">◷</span><span>In progress</span></div>
+        <div className="side-link"><span className="side-icon">✓</span><span>Completed</span></div>
         <div className="sidebar-bottom">
-          <span className="sidebar-status-dot" />
-          <strong>Your personal workspace</strong>
-          Built for steady progress, one task at a time.
+          <strong>Your personal space</strong>
+          A calmer way to keep work moving.
         </div>
       </aside>
 
       <main className="main-area">
         <header className="topbar">
-          <div className="breadcrumb">WORKSPACE <span style={{ margin: "0 9px", color: "#b6bfbd" }}>/</span> <strong>{query.status ? labels[query.status as Status] : "ALL TASKS"}</strong></div>
+          <div className="breadcrumb">Workspace <span style={{ margin: "0 7px", color: "#b6bfbd" }}>/</span> <strong>Overview</strong></div>
           <div className="top-actions">
-            <div className="avatar" title="TaskFlow workspace">TF</div>
+            <div className="avatar">TF</div>
             <button className="logout" onClick={() => void logout()}>Sign out ↗</button>
           </div>
         </header>
@@ -191,8 +172,8 @@ export default function Dashboard() {
         <section className="page-heading">
           <div>
             <p className="eyebrow">Your workspace</p>
-            <h1>Your work, in rhythm.</h1>
-            <p>Plan clearly, protect your focus, and keep meaningful work moving.</p>
+            <h1>Good to see you, {firstName}.</h1>
+            <p>Make room for focused work. One task at a time.</p>
           </div>
           <button className="primary-btn" onClick={openNewTask}><span style={{ fontSize: 17, lineHeight: 0 }}>＋</span> Create a task</button>
         </section>
@@ -211,7 +192,7 @@ export default function Dashboard() {
           <div className="panel task-panel">
             <div className="panel-heading">
               <div>
-                <h2>{query.status ? labels[query.status as Status] : "Your tasks"}</h2>
+                <h2>Your tasks</h2>
                 <p>A clear view of what needs your attention.</p>
               </div>
               <span className="task-count">{list?.pagination.total ?? 0} total</span>
