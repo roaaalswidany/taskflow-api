@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { ConfirmDialog } from "./Dialog";
+import { Select } from "./Select";
 import { TaskForm } from "./TaskForm";
 import { ToastProvider, useToast } from "./Toast";
 
@@ -49,4 +50,12 @@ it("auto-dismisses success but keeps errors", () => {
   act(() => { vi.advanceTimersByTime(5000); });
   expect(screen.queryByText("Saved")).toBeNull();
   expect(screen.getByText("Failed")).toBeTruthy();
+});
+
+it("keeps the native select accessible behind the custom chevron", () => {
+  const onChange = vi.fn();
+  const { container } = render(<Select aria-label="Status" defaultValue="a" onChange={onChange}><option value="a">A</option><option value="b">B</option></Select>);
+  fireEvent.change(screen.getByRole("combobox", { name: "Status" }), { target: { value: "b" } });
+  expect(onChange).toHaveBeenCalled();
+  expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
 });

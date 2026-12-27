@@ -3,6 +3,8 @@ import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog, Dialog } from "@/components/Dialog";
 import { TaskForm, TaskValues } from "@/components/TaskForm";
+import { Select } from "@/components/Select";
+import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
 
 import { useCallback, useEffect, useState } from "react";
@@ -180,7 +182,7 @@ export default function Dashboard() {
           <div className="breadcrumb">Workspace <span style={{ margin: "0 7px", color: "#b6bfbd" }}>/</span> <strong>Overview</strong></div>
           <div className="top-actions">
             
-            <button className="logout" onClick={() => setLeaving(true)}>Sign out ↗</button>
+            <button className="logout" onClick={() => setLeaving(true)}><Icon name="logout" className="icon-logout" />Sign out</button>
           </div>
         </header>
 
@@ -215,16 +217,16 @@ export default function Dashboard() {
 
             <div className="filters">
               <input className="control" type="search" aria-label="Search tasks" placeholder="⌕  Search tasks..." value={query.search} onChange={(e) => setFilter({ search: e.target.value })} />
-              <select className="control" aria-label="Filter by status" value={query.status} onChange={(e) => setFilter({ status: e.target.value })}>
+              <Select className="control" aria-label="Filter by status" value={query.status} onChange={(e) => setFilter({ status: e.target.value })}>
                 <option value="">Every status</option>
                 {statuses.map((status) => <option key={status} value={status}>{labels[status]}</option>)}
-              </select>
-              <select className="control" aria-label="Sort tasks" value={query.sortBy} onChange={(e) => setFilter({ sortBy: e.target.value })}>
+              </Select>
+              <Select className="control" aria-label="Sort tasks" value={query.sortBy} onChange={(e) => setFilter({ sortBy: e.target.value })}>
                 <option value="createdAt">Date created</option><option value="dueDate">Due date</option><option value="title">Task name</option>
-              </select>
-              <select className="control" aria-label="Sort order" value={query.order} onChange={(e) => setFilter({ order: e.target.value })}>
+              </Select>
+              <Select className="control" aria-label="Sort order" value={query.order} onChange={(e) => setFilter({ order: e.target.value })}>
                 <option value="desc">Descending</option><option value="asc">Ascending</option>
-              </select>
+              </Select>
             </div>
 
             {error && <div className="alert" role="alert">{error} <button className="secondary-btn" onClick={() => void load()}>Try again</button></div>}
@@ -246,7 +248,8 @@ export default function Dashboard() {
                       {task.description && <p dir="auto" className="task-description">{task.description}</p>}
                       {task.dueDate && <span className="task-due">◷ Due {task.dueDate.slice(0, 10)}</span>}
                     </div>
-                    <select
+                    <Select
+                      wrapperClass="status-cell"
                       className="status-select"
                       aria-label={`Status of ${task.title}`}
                       value={task.status}
@@ -255,10 +258,10 @@ export default function Dashboard() {
                       style={{ borderColor: `${statusColors[task.status]}55` }}
                     >
                       {statuses.map((status) => <option key={status} value={status}>{labels[status]}</option>)}
-                    </select>
+                    </Select>
                     <div className="task-actions">
-                      <button className="icon-btn" aria-label={`Edit ${task.title}`} title="Edit task" onClick={() => openEditTask(task)}>✎</button>
-                      <button className="icon-btn delete" aria-label={`Delete ${task.title}`} title="Delete task" disabled={busy} onClick={() => setDeleting(task)}>×</button>
+                      <button className="icon-btn" aria-label={`Edit ${task.title}`} title="Edit task" onClick={() => openEditTask(task)}><Icon name="edit" /></button>
+                      <button className="icon-btn delete" aria-label={`Delete ${task.title}`} title="Delete task" disabled={busy} onClick={() => setDeleting(task)}><Icon name="trash" /></button>
                     </div>
                   </article>
                 ))}
