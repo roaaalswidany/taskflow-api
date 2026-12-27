@@ -35,13 +35,13 @@ export function TaskForm({ task, submitLabel, onSubmit, onDirty, onCancel }: {
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-2 sm:grid-cols-2">
-      <input className="field" dir="auto" aria-label="Title" placeholder="Task title" maxLength={200} value={values.title} aria-invalid={!!error && !values.title.trim()} onChange={(e) => change({ title: e.target.value })} />
-      <input className="field" type="date" aria-label="Due date" value={values.dueDate} onChange={(e) => change({ dueDate: e.target.value })} />
-      <textarea className="field sm:col-span-2" dir="auto" aria-label="Description" placeholder="Description" maxLength={2000} value={values.description} onChange={(e) => change({ description: e.target.value })} />
+      <input className="control" dir="auto" aria-label="Title" placeholder="Task title" maxLength={200} value={values.title} aria-invalid={!!error && !values.title.trim()} onChange={(e) => change({ title: e.target.value })} />
+      <input className="control" type="date" aria-label="Due date" value={values.dueDate} onChange={(e) => change({ dueDate: e.target.value })} />
+      <textarea className="control sm:col-span-2" dir="auto" aria-label="Description" placeholder="Description" maxLength={2000} value={values.description} onChange={(e) => change({ description: e.target.value })} />
       {error && <p role="alert" className="text-red-700 sm:col-span-2">{error}</p>}
       <div className="flex gap-2 sm:col-span-2">
-        <button className="btn" disabled={busy} aria-busy={busy}>{busy ? "Saving…" : submitLabel}</button>
-        {onCancel && <button type="button" className="ghost" disabled={busy} onClick={onCancel}>Cancel</button>}
+        <button className="primary-btn" disabled={busy} aria-busy={busy}>{busy ? "Saving…" : submitLabel}</button>
+        {onCancel && <button type="button" className="secondary-btn" disabled={busy} onClick={onCancel}>Cancel</button>}
       </div>
     </form>
   );

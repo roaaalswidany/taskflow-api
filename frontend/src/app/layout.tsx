@@ -1,4 +1,5 @@
 import "./globals.css";
+import { ToastProvider } from "@/components/Toast";
 
 export const metadata = {
   title: "TaskFlow — Your work, in rhythm",
@@ -8,7 +9,7 @@ export const metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body><ToastProvider>{children}</ToastProvider></body>
     </html>
   );
 }

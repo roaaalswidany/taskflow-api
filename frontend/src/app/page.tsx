@@ -1,4 +1,9 @@
 "use client";
+import { useRef } from "react";
+import { useRouter } from "next/navigation";
+import { ConfirmDialog, Dialog } from "@/components/Dialog";
+import { TaskForm, TaskValues } from "@/components/TaskForm";
+import { useToast } from "@/components/Toast";
 
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, Status, Task } from "@/components/api";
@@ -40,50 +45,92 @@ export default function Dashboard() {
   const [counts, setCounts] = useState([0, 0, 0]);
   const [editing, setEditing] = useState<Task | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [deleting, setDeleting] = useState<Task | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const latest = useRef(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const router = useRouter();
+  const toast = useToast();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const handle = useCallback((e: unknown) => {
+    const message = (e as Error).message;
     if (e instanceof ApiError && e.status === 401) {
-      window.location.assign("/login");
-      return;
-    }
-    setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
-  }, []);
+      toast("info", "Your session ended. Log in again.");
+      router.replace("/login");
+    } else toast("error", message);
+    return message;
+  }, [router, toast]);
 
   const load = useCallback(async () => {
+    const request = ++latest.current;
     const params = new URLSearchParams(
-      Object.entries(query)
-        .filter(([, value]) => value !== "")
-        .map(([key, value]) => [key, String(value)]),
+      Object.entries(query).filter(([, v]) => v !== "").map(([k, v]) => [k, String(v)]),
     );
     try {
       const [data, ...byStatus] = await Promise.all([
         api<List>(`tasks?${params}`),
-        ...statuses.map((status) => api<List>(`tasks?limit=1&status=${status}`)),
+        ...statuses.map((s) => api<List>(`tasks?limit=1&status=${s}`)),
       ]);
-      setList(data);
-      setCounts(byStatus.map((result) => result.pagination.total));
+      if (request !== latest.current) return; // a newer search or filter won
+      const last = Math.max(data.pagination.totalPages, 1);
+      if (query.page > last) return setQuery((q) => ({ ...q, page: last }));
+      setList(data); setError("");
+      setCounts(byStatus.map((r) => r.pagination.total));
     } catch (e) {
-      handle(e);
+      if (request === latest.current) setError(handle(e));
     }
   }, [query, handle]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
-  async function run(action: () => Promise<unknown>) {
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  async function run(action: () => Promise<unknown>, done: string) {
     setBusy(true);
-    setError("");
+    try { await action(); toast("success", done); await load(); } catch (e) { handle(e); }
+    setBusy(false);
+  }
+
+  async function create(f: TaskValues) {
+    try { await api("tasks", "POST", { title: f.title, description: f.description || undefined, dueDate: f.dueDate || undefined }); }
+    catch (e) { handle(e); throw e; }
+    closeEditor();
+    toast("success", "Task added");
+    await load();
+  }
+
+  function closeEditor() { setModalOpen(false); setEditing(null); setDirty(false); setDiscarding(false); }
+
+  async function update(f: TaskValues) {
+    try { await api(`tasks/${editing!.id}`, "PATCH", { title: f.title, description: f.description || null, dueDate: f.dueDate || null }); }
+    catch (e) { handle(e); throw e; }
+    closeEditor();
+    toast("success", "Changes saved");
+    await load();
+  }
+
+  async function remove() {
+    const task = deleting!;
+    await run(() => api(`tasks/${task.id}`, "DELETE"), "Task deleted");
+    setDeleting(null);
+    setTimeout(() => heading.current?.focus());
+  }
+
+  async function logout() {
     try {
-      await action();
-      await load();
-    } catch (e) {
-      handle(e);
-    } finally {
-      setBusy(false);
-    }
+      await api("auth/logout", "POST");
+      toast("success", "Logged out");
+      router.replace("/login");
+    } catch (e) { handle(e); setLeaving(false); }
   }
 
   function openNewTask() {
@@ -98,45 +145,12 @@ export default function Dashboard() {
     setError("");
   }
 
-  function save(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
-
-    void run(async () => {
-      if (editing) {
-        await api(`tasks/${editing.id}`, "PATCH", {
-          title: values.title,
-          description: values.description || null,
-          dueDate: values.dueDate || null,
-        });
-      } else {
-        await api("tasks", "POST", {
-          title: values.title,
-          description: values.description || undefined,
-          dueDate: values.dueDate || undefined,
-        });
-      }
-      setModalOpen(false);
-      setEditing(null);
-    });
-  }
-
   const setFilter = (patch: Partial<typeof query>) =>
     setQuery((current) => ({ ...current, page: 1, ...patch }));
 
   const total = counts.reduce((sum, count) => sum + count, 0);
   const completed = counts[2] ?? 0;
   const completion = total ? Math.round((completed / total) * 100) : 0;
-  const firstName = "there";
-
-  async function logout() {
-    try {
-      await api("auth/logout", "POST");
-    } finally {
-      window.location.assign("/login");
-    }
-  }
 
   const stats = [
     { label: "All tasks", value: total, note: "Across your workspace", symbol: "▤", tint: "#eaf1f4", color: "#466777" },
@@ -150,10 +164,11 @@ export default function Dashboard() {
       <aside className="sidebar">
         <Brand />
         <div className="side-label">Workspace</div>
-        <div className="side-link active"><span className="side-icon">▦</span><span>Overview</span></div>
-        <div className="side-link"><span className="side-icon">☷</span><span>My tasks</span></div>
-        <div className="side-link"><span className="side-icon">◷</span><span>In progress</span></div>
-        <div className="side-link"><span className="side-icon">✓</span><span>Completed</span></div>
+        <nav aria-label="Filter by status">
+          {([["", "All tasks"], ...statuses.map((v) => [v, labels[v]])] as [string, string][]).map(([value, label]) => (
+            <button key={value} className={`side-link ${query.status === value ? "active" : ""}`} aria-pressed={query.status === value} onClick={() => setFilter({ status: value })}>{label}</button>
+          ))}
+        </nav>
         <div className="sidebar-bottom">
           <strong>Your personal space</strong>
           A calmer way to keep work moving.
@@ -164,15 +179,15 @@ export default function Dashboard() {
         <header className="topbar">
           <div className="breadcrumb">Workspace <span style={{ margin: "0 7px", color: "#b6bfbd" }}>/</span> <strong>Overview</strong></div>
           <div className="top-actions">
-            <div className="avatar">TF</div>
-            <button className="logout" onClick={() => void logout()}>Sign out ↗</button>
+            
+            <button className="logout" onClick={() => setLeaving(true)}>Sign out ↗</button>
           </div>
         </header>
 
         <section className="page-heading">
           <div>
             <p className="eyebrow">Your workspace</p>
-            <h1>Good to see you, {firstName}.</h1>
+            <h1 ref={heading} tabIndex={-1}>Good to see you.</h1>
             <p>Make room for focused work. One task at a time.</p>
           </div>
           <button className="primary-btn" onClick={openNewTask}><span style={{ fontSize: 17, lineHeight: 0 }}>＋</span> Create a task</button>
@@ -208,12 +223,12 @@ export default function Dashboard() {
                 <option value="createdAt">Date created</option><option value="dueDate">Due date</option><option value="title">Task name</option>
               </select>
               <select className="control" aria-label="Sort order" value={query.order} onChange={(e) => setFilter({ order: e.target.value })}>
-                <option value="desc">Newest first</option><option value="asc">Oldest first</option>
+                <option value="desc">Descending</option><option value="asc">Ascending</option>
               </select>
             </div>
 
-            {error && <div className="alert" role="alert">{error}</div>}
-            {!list ? (
+            {error && <div className="alert" role="alert">{error} <button className="secondary-btn" onClick={() => void load()}>Try again</button></div>}
+            {!list ? (!error && 
               <div className="empty-state"><div className="empty-icon">◌</div><h3>Getting your workspace ready</h3><p>Your tasks will appear here in just a moment.</p></div>
             ) : list.tasks.length === 0 ? (
               <div className="empty-state">
@@ -227,8 +242,8 @@ export default function Dashboard() {
                 {list.tasks.map((task) => (
                   <article className="task-row" key={task.id}>
                     <div>
-                      <p className="task-title">{task.title}</p>
-                      {task.description && <p className="task-description">{task.description}</p>}
+                      <p dir="auto" className="task-title">{task.title}</p>
+                      {task.description && <p dir="auto" className="task-description">{task.description}</p>}
                       {task.dueDate && <span className="task-due">◷ Due {task.dueDate.slice(0, 10)}</span>}
                     </div>
                     <select
@@ -236,14 +251,14 @@ export default function Dashboard() {
                       aria-label={`Status of ${task.title}`}
                       value={task.status}
                       disabled={busy}
-                      onChange={(e) => void run(() => api(`tasks/${task.id}`, "PATCH", { status: e.target.value }))}
+                      onChange={(e) => void run(() => api(`tasks/${task.id}`, "PATCH", { status: e.target.value }), "Status updated")}
                       style={{ borderColor: `${statusColors[task.status]}55` }}
                     >
                       {statuses.map((status) => <option key={status} value={status}>{labels[status]}</option>)}
                     </select>
                     <div className="task-actions">
                       <button className="icon-btn" aria-label={`Edit ${task.title}`} title="Edit task" onClick={() => openEditTask(task)}>✎</button>
-                      <button className="icon-btn delete" aria-label={`Delete ${task.title}`} title="Delete task" disabled={busy} onClick={() => window.confirm(`Delete "${task.title}"?`) && void run(() => api(`tasks/${task.id}`, "DELETE"))}>×</button>
+                      <button className="icon-btn delete" aria-label={`Delete ${task.title}`} title="Delete task" disabled={busy} onClick={() => setDeleting(task)}>×</button>
                     </div>
                   </article>
                 ))}
@@ -288,27 +303,13 @@ export default function Dashboard() {
       </main>
 
       {modalOpen && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setModalOpen(false); }}>
-          <section className="modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
-            <div className="modal-head">
-              <div>
-                <h2 id="task-modal-title">{editing ? "Edit task" : "Create a task"}</h2>
-                <p>Keep it clear. You can always refine it later.</p>
-              </div>
-              <button className="modal-close" aria-label="Close" onClick={() => setModalOpen(false)}>×</button>
-            </div>
-            <form key={editing?.id ?? "new"} onSubmit={save}>
-              <label className="form-field"><span>Task title</span><input className="control" name="title" placeholder="e.g. Prepare project proposal" required maxLength={200} defaultValue={editing?.title ?? ""} autoFocus /></label>
-              <label className="form-field"><span>Description <small style={{ color: "#9aa4a5", fontWeight: 400 }}>(optional)</small></span><textarea className="control" name="description" placeholder="Add a few details to help you get started..." maxLength={2000} defaultValue={editing?.description ?? ""} /></label>
-              <label className="form-field"><span>Due date <small style={{ color: "#9aa4a5", fontWeight: 400 }}>(optional)</small></span><input className="control" name="dueDate" type="date" defaultValue={editing?.dueDate?.slice(0, 10) ?? ""} /></label>
-              <div className="modal-actions">
-                <button type="button" className="secondary-btn" onClick={() => setModalOpen(false)}>Cancel</button>
-                <button type="submit" className="primary-btn" disabled={busy}>{busy ? "Saving..." : editing ? "Save changes" : "Create task"}</button>
-              </div>
-            </form>
-          </section>
-        </div>
+        <Dialog title={editing ? "Edit task" : "Create a task"} onClose={() => (dirty ? setDiscarding(true) : closeEditor())}>
+          <TaskForm task={editing ?? undefined} submitLabel={editing ? "Save changes" : "Create task"} onSubmit={editing ? update : create} onDirty={setDirty} onCancel={() => (dirty ? setDiscarding(true) : closeEditor())} />
+        </Dialog>
       )}
+      {discarding && <ConfirmDialog title="Discard changes?" message="Your edits have not been saved." confirmLabel="Discard" onConfirm={closeEditor} onCancel={() => setDiscarding(false)} />}
+      {deleting && <ConfirmDialog title="Delete task?" message={<><bdi>{deleting.title}</bdi> will be permanently deleted.</>} confirmLabel="Delete task" onConfirm={remove} onCancel={() => setDeleting(null)} />}
+      {leaving && <ConfirmDialog title="Log out?" message="You will need your password to log in again." confirmLabel="Log out" onConfirm={logout} onCancel={() => setLeaving(false)} />}
     </div>
   );
 }

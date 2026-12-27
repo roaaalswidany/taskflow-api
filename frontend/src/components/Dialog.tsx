@@ -38,8 +38,8 @@ export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCance
     <Dialog title={title} onClose={cancel}>
       <p>{message}</p>
       <div className="mt-5 flex justify-end gap-2">
-        <button type="button" className="ghost" autoFocus disabled={busy} onClick={cancel}>Cancel</button>
-        <button type="button" className="btn" disabled={busy} aria-busy={busy} onClick={confirm}>{busy ? "Working…" : confirmLabel}</button>
+        <button type="button" className="secondary-btn" autoFocus disabled={busy} onClick={cancel}>Cancel</button>
+        <button type="button" className="primary-btn" disabled={busy} aria-busy={busy} onClick={confirm}>{busy ? "Working…" : confirmLabel}</button>
       </div>
     </Dialog>
   );

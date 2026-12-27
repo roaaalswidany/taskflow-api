@@ -26,7 +26,8 @@ async function handler(req: NextRequest, ctx: { params: Promise<{ path: string[]
   }).catch(() => null);
   if (!upstream) return fail(502, "API is unreachable");
   if (upstream.status === 204) return new NextResponse(null, { status: 204 });
-  const json = await upstream.json();
+  const json = await upstream.json().catch(() => null);
+  if (!json) return fail(502, "Invalid response from API");
   if (path === "auth/login" && upstream.ok) {
     const res = NextResponse.json({ success: true, data: { user: json.data.user } });
     res.cookies.set("token", json.data.token, cookie);

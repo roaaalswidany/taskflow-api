@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { api } from "./api";
+import { useToast } from "./Toast";
 
 function Brand() {
   return (
@@ -20,6 +22,8 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter();
+  const toast = useToast();
   const isLogin = mode === "login";
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -32,7 +36,8 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
     try {
       if (!isLogin) await api("auth/register", "POST", body);
       await api("auth/login", "POST", body);
-      window.location.assign("/");
+      toast("success", isLogin ? "Logged in" : "Account created");
+      router.replace("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "We couldn't complete your request. Please try again.");
       setBusy(false);
