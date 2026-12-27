@@ -41,6 +41,8 @@ COPY --from=build /app/src/generated/prisma ./src/generated/prisma
 
 EXPOSE 3000
 
+USER node
+
 CMD ["node", "dist/server.js"]
 
 

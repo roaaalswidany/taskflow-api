@@ -23,7 +23,7 @@ describe("Tasks API", () => {
       .post("/api/auth/login")
       .send(user);
 
-    return response.body.token as string;
+    return response.body.data.token as string;
   }
 
   async function createTask(token: string, title = "Test Task") {
@@ -42,8 +42,8 @@ describe("Tasks API", () => {
       const response = await createTask(token, "First Task");
 
       expect(response.status).toBe(201);
-      expect(response.body.task.title).toBe("First Task");
-      expect(response.body.task.status).toBe("TODO");
+      expect(response.body.data.task.title).toBe("First Task");
+      expect(response.body.data.task.status).toBe("TODO");
     });
 
     it("should get all tasks belonging to the user", async () => {
@@ -57,26 +57,26 @@ describe("Tasks API", () => {
         .set("Authorization", `Bearer ${token}`);
 
       expect(response.status).toBe(200);
-      expect(response.body.tasks).toHaveLength(2);
+      expect(response.body.data.tasks).toHaveLength(2);
     });
 
     it("should get a task by ID", async () => {
       const token = await registerAndLogin(userOne);
       const created = await createTask(token, "Task Details");
-      const taskId = created.body.task.id;
+      const taskId = created.body.data.task.id;
 
       const response = await request(app)
         .get(`/api/tasks/${taskId}`)
         .set("Authorization", `Bearer ${token}`);
 
       expect(response.status).toBe(200);
-      expect(response.body.task.id).toBe(taskId);
+      expect(response.body.data.task.id).toBe(taskId);
     });
 
     it("should update a task", async () => {
       const token = await registerAndLogin(userOne);
       const created = await createTask(token, "Old Title");
-      const taskId = created.body.task.id;
+      const taskId = created.body.data.task.id;
 
       const response = await request(app)
         .patch(`/api/tasks/${taskId}`)
@@ -87,8 +87,8 @@ describe("Tasks API", () => {
         });
 
       expect(response.status).toBe(200);
-      expect(response.body.task.title).toBe("Updated Title");
-      expect(response.body.task.status).toBe("IN_PROGRESS");
+      expect(response.body.data.task.title).toBe("Updated Title");
+      expect(response.body.data.task.status).toBe("IN_PROGRESS");
     });
 
     it("should clear task description", async () => {
@@ -102,7 +102,7 @@ describe("Tasks API", () => {
           description: "This description should be cleared",
         });
 
-      const taskId = created.body.task.id;
+      const taskId = created.body.data.task.id;
 
       const response = await request(app)
         .patch(`/api/tasks/${taskId}`)
@@ -110,7 +110,7 @@ describe("Tasks API", () => {
         .send({ description: null });
 
       expect(response.status).toBe(200);
-      expect(response.body.task.description).toBeNull();
+      expect(response.body.data.task.description).toBeNull();
     });
 
     it("should clear task due date", async () => {
@@ -124,7 +124,7 @@ describe("Tasks API", () => {
           dueDate: "2027-01-15T10:00:00.000Z",
         });
 
-      const taskId = created.body.task.id;
+      const taskId = created.body.data.task.id;
 
       const response = await request(app)
         .patch(`/api/tasks/${taskId}`)
@@ -132,13 +132,13 @@ describe("Tasks API", () => {
         .send({ dueDate: null });
 
       expect(response.status).toBe(200);
-      expect(response.body.task.dueDate).toBeNull();
+      expect(response.body.data.task.dueDate).toBeNull();
     });
 
     it("should delete a task", async () => {
       const token = await registerAndLogin(userOne);
       const created = await createTask(token);
-      const taskId = created.body.task.id;
+      const taskId = created.body.data.task.id;
 
       const response = await request(app)
         .delete(`/api/tasks/${taskId}`)
@@ -178,7 +178,7 @@ describe("Tasks API", () => {
       const created = await createTask(token);
 
       const response = await request(app)
-        .patch(`/api/tasks/${created.body.task.id}`)
+        .patch(`/api/tasks/${created.body.data.task.id}`)
         .set("Authorization", `Bearer ${token}`)
         .send({});
 
@@ -191,7 +191,7 @@ describe("Tasks API", () => {
         .set("Authorization", "Basic invalid-token");
 
       expect(response.status).toBe(401);
-      expect(response.body.message).toBe("Authentication required");
+      expect(response.body.error.message).toBe("Authentication required");
     });
 
     it("should reject invalid JWT", async () => {
@@ -200,7 +200,7 @@ describe("Tasks API", () => {
         .set("Authorization", "Bearer invalid.jwt.token");
 
       expect(response.status).toBe(401);
-      expect(response.body.message).toBe("Invalid or expired token");
+      expect(response.body.error.message).toBe("Invalid or expired token");
     });
 
     it("should reject expired JWT", async () => {
@@ -218,7 +218,7 @@ describe("Tasks API", () => {
         .set("Authorization", `Bearer ${expiredToken}`);
 
       expect(response.status).toBe(401);
-      expect(response.body.message).toBe("Invalid or expired token");
+      expect(response.body.error.message).toBe("Invalid or expired token");
     });
 
     it("should reject JWT without a valid subject", async () => {
@@ -235,7 +235,7 @@ describe("Tasks API", () => {
         .set("Authorization", `Bearer ${tokenWithoutSubject}`);
 
       expect(response.status).toBe(401);
-      expect(response.body.message).toBe("Invalid token");
+      expect(response.body.error.message).toBe("Invalid token");
     });
   });
 
@@ -245,7 +245,7 @@ describe("Tasks API", () => {
       const tokenTwo = await registerAndLogin(userTwo);
 
       const created = await createTask(tokenTwo, "Private Task");
-      const taskId = created.body.task.id;
+      const taskId = created.body.data.task.id;
 
       const response = await request(app)
         .get(`/api/tasks/${taskId}`)
@@ -259,7 +259,7 @@ describe("Tasks API", () => {
       const tokenTwo = await registerAndLogin(userTwo);
 
       const created = await createTask(tokenTwo, "Private Task");
-      const taskId = created.body.task.id;
+      const taskId = created.body.data.task.id;
 
       const response = await request(app)
         .patch(`/api/tasks/${taskId}`)
@@ -274,7 +274,7 @@ describe("Tasks API", () => {
       const tokenTwo = await registerAndLogin(userTwo);
 
       const created = await createTask(tokenTwo, "Private Task");
-      const taskId = created.body.task.id;
+      const taskId = created.body.data.task.id;
 
       const response = await request(app)
         .delete(`/api/tasks/${taskId}`)
@@ -287,7 +287,7 @@ describe("Tasks API", () => {
         .set("Authorization", `Bearer ${tokenTwo}`);
 
       expect(ownerResponse.status).toBe(200);
-      expect(ownerResponse.body.task.title).toBe("Private Task");
+      expect(ownerResponse.body.data.task.title).toBe("Private Task");
     });
   });
 });
