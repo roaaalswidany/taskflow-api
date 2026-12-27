@@ -10,3 +10,5 @@ coverage
 src/generated
 npm-debug.log*
 .DS_Store
+
+frontend

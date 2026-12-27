@@ -1,3 +1,4 @@
+import { AppError } from "../common/app-error.js";
 
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -11,7 +12,7 @@ export async function registerUser(email: string, password: string) {
   });
 
   if (existingUser) {
-    throw new Error("EMAIL_ALREADY_EXISTS");
+    throw new AppError(409, "EMAIL_ALREADY_EXISTS", "Email already exists");
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
@@ -38,7 +39,7 @@ export async function loginUser(email: string, password: string) {
   });
 
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-    throw new Error("INVALID_CREDENTIALS");
+    throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password");
   }
 
   const token = jwt.sign(
@@ -54,4 +55,13 @@ export async function loginUser(email: string, password: string) {
     },
     token,
   };
+}
+
+export async function getCurrentUser(id: string) {
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, email: true, createdAt: true },
+  });
+  if (!user) throw new AppError(401, "UNAUTHORIZED", "User no longer exists");
+  return user;
 }

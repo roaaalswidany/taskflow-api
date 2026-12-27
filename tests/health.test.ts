@@ -8,13 +8,13 @@ describe("Health Check API", () => {
     const response = await request(app).get("/health");
 
     expect(response.status).toBe(200);
-    expect(response.body.status).toBe("OK");
-    expect(response.body.database).toBe("connected");
-    expect(response.body.message).toBe("TaskFlow API is running");
-    expect(response.body.timestamp).toBeDefined();
+    expect(response.body.data.status).toBe("OK");
+    expect(response.body.data.database).toBe("connected");
+    expect(response.body.success).toBe(true);
+    expect(response.body.data.timestamp).toBeDefined();
 
     expect(
-      new Date(response.body.timestamp).toISOString(),
-    ).toBe(response.body.timestamp);
+      new Date(response.body.data.timestamp).toISOString(),
+    ).toBe(response.body.data.timestamp);
   });
 });

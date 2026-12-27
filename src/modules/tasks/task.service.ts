@@ -1,5 +1,10 @@
+import type { z } from "zod";
+import type { Prisma } from "../../generated/prisma/client.js";
+import type { listTasksSchema } from "./task.validation.js";
 
 import { prisma } from "../../config/db.js";
+
+type ListQuery = z.output<typeof listTasksSchema>;
 
 type CreateTaskData = {
   title: string;
@@ -27,11 +32,31 @@ export async function createTask(userId: string, data: CreateTaskData) {
   });
 }
 
-export async function getTasks(userId: string) {
-  return prisma.task.findMany({
-    where: { userId },
-    orderBy: { createdAt: "desc" },
-  });
+export async function getTasks(userId: string, q: ListQuery) {
+  const { page, limit, status, search, dueFrom, dueTo, sortBy, order } = q;
+  const where: Prisma.TaskWhereInput = {
+    userId,
+    ...(status && { status }),
+    ...(search && {
+      OR: [
+        { title: { contains: search, mode: "insensitive" } },
+        { description: { contains: search, mode: "insensitive" } },
+      ],
+    }),
+    ...((dueFrom || dueTo) && {
+      dueDate: { ...(dueFrom && { gte: dueFrom }), ...(dueTo && { lte: dueTo }) },
+    }),
+  };
+  const [tasks, total] = await prisma.$transaction([
+    prisma.task.findMany({
+      where,
+      orderBy: [{ [sortBy]: order }, { id: "asc" }],
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.task.count({ where }),
+  ]);
+  return { tasks, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
 }
 
 export async function getTaskById(userId: string, taskId: string) {

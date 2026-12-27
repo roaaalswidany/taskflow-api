@@ -16,10 +16,10 @@ describe("Authentication API", () => {
         .send(testUser);
 
       expect(response.status).toBe(201);
-      expect(response.body.user).toHaveProperty("id");
-      expect(response.body.user.email).toBe(testUser.email);
-      expect(response.body.user).not.toHaveProperty("password");
-      expect(response.body.user).not.toHaveProperty("passwordHash");
+      expect(response.body.data.user).toHaveProperty("id");
+      expect(response.body.data.user.email).toBe(testUser.email);
+      expect(response.body.data.user).not.toHaveProperty("password");
+      expect(response.body.data.user).not.toHaveProperty("passwordHash");
     });
 
     it("should reject duplicate email", async () => {
@@ -32,7 +32,7 @@ describe("Authentication API", () => {
         .send(testUser);
 
       expect(response.status).toBe(409);
-      expect(response.body.message).toBe("Email already exists");
+      expect(response.body.error.message).toBe("Email already exists");
     });
 
     it("should reject invalid registration data", async () => {
@@ -44,7 +44,7 @@ describe("Authentication API", () => {
         });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toBe("Invalid input");
+      expect(response.body.error.message).toBe("Invalid input");
     });
 
     it("should return 500 when registration service fails unexpectedly", async () => {
@@ -63,7 +63,7 @@ describe("Authentication API", () => {
           });
 
         expect(response.status).toBe(500);
-        expect(response.body.message).toBe("Internal server error");
+        expect(response.body.error.message).toBe("An unexpected error occurred");
       } finally {
         spy.mockRestore();
       }
@@ -81,9 +81,9 @@ describe("Authentication API", () => {
         .send(testUser);
 
       expect(response.status).toBe(200);
-      expect(response.body.user.email).toBe(testUser.email);
-      expect(response.body).toHaveProperty("token");
-      expect(typeof response.body.token).toBe("string");
+      expect(response.body.data.user.email).toBe(testUser.email);
+      expect(response.body).toHaveProperty("data.token");
+      expect(typeof response.body.data.token).toBe("string");
     });
 
     it("should reject incorrect password", async () => {
@@ -99,7 +99,7 @@ describe("Authentication API", () => {
         });
 
       expect(response.status).toBe(401);
-      expect(response.body.message).toBe("Invalid email or password");
+      expect(response.body.error.message).toBe("Invalid email or password");
     });
 
     it("should reject invalid login data", async () => {
@@ -111,7 +111,7 @@ describe("Authentication API", () => {
         });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toBe("Invalid input");
+      expect(response.body.error.message).toBe("Invalid input");
     });
 
     it("should return 500 when login service fails unexpectedly", async () => {
@@ -130,7 +130,7 @@ describe("Authentication API", () => {
           });
 
         expect(response.status).toBe(500);
-        expect(response.body.message).toBe("Internal server error");
+        expect(response.body.error.message).toBe("An unexpected error occurred");
       } finally {
         spy.mockRestore();
       }
