@@ -30,8 +30,23 @@ app.use("/api/tasks", taskRoutes);
 app.get("/health", async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
-    sendSuccess(res, { status: "OK", database: "connected", timestamp: new Date().toISOString() });
-  } catch {
+    sendSuccess(res, {
+      status: "OK",
+      database: "connected",
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error: unknown) {
+    const dbError = error as {
+      code?: string;
+      message?: string;
+      meta?: { code?: string };
+    };
+
+    console.error("[DATABASE HEALTH CHECK]", {
+      code: dbError.code ?? dbError.meta?.code ?? "UNKNOWN",
+      message: (dbError.message ?? "Unknown database error").slice(0, 500),
+    });
+
     sendError(res, 503, "DATABASE_UNAVAILABLE", "Database connection failed");
   }
 });
@@ -40,3 +55,4 @@ app.use((_req, res) => void sendError(res, 404, "ROUTE_NOT_FOUND", "Route not fo
 app.use(errorHandler);
 
 export default app;
+
