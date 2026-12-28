@@ -283,3 +283,12 @@ Docker Compose runs an isolated local PostgreSQL database and the API.
 - PostgreSQL data persists in a named Docker volume.
 - The API health check verifies database connectivity.
 
+
+## Live Demo
+
+- **Frontend Application:** https://taskflow-frontend-sable-kappa.vercel.app/
+- **Backend API:** https://taskflow-api-kohl-three.vercel.app
+- **API Health Check:** https://taskflow-api-kohl-three.vercel.app/health
+
+The frontend is deployed on Vercel using Next.js. The backend is deployed separately on Vercel and connected to Aiven PostgreSQL.
+
