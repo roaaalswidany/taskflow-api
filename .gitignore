@@ -21,3 +21,8 @@ coverage/
 # Generated build artifacts
 *.tsbuildinfo
 **/.next/
+
+.env
+.env.*
+!.env.example
+
