@@ -258,3 +258,28 @@ The frontend pipeline:
 
 - GitHub: [roaaalswidany](https://github.com/roaaalswidany)
 - Repository: [TaskFlow API](https://github.com/roaaalswidany/taskflow-api)
+
+## Deployment
+
+The backend is deployed on Vercel and uses Aiven PostgreSQL.
+
+- **Backend API:** https://taskflow-api-kohl-three.vercel.app
+- **Health Check:** https://taskflow-api-kohl-three.vercel.app/health
+
+Production environment variables:
+
+- `DATABASE_URL`: Aiven PostgreSQL connection string.
+- `JWT_SECRET`: Strong server-side secret.
+- `DATABASE_SSL=true`: Enables verified TLS using the Aiven CA certificate.
+
+The CA certificate is stored at `certs/ca.pem` and included in the Docker production image. Never expose database credentials or JWT secrets.
+
+## Docker Environment
+
+Docker Compose runs an isolated local PostgreSQL database and the API.
+
+- `DATABASE_SSL=false` for the local Docker database.
+- Prisma migrations run automatically before the API starts.
+- PostgreSQL data persists in a named Docker volume.
+- The API health check verifies database connectivity.
+
