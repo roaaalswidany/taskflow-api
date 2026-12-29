@@ -1,4 +1,4 @@
-﻿# TaskFlow API â€” Docker & Docker Compose
+# TaskFlow API â€” Docker & Docker Compose
 
 This package adds container support without replacing the existing application,
 Prisma schema, migrations, tests, or GitHub Actions workflow.
@@ -28,7 +28,7 @@ PostgreSQL installation.
 ## 2. Validate the Compose configuration
 
 ```powershell
-docker compose config
+docker compose --env-file .env.docker config
 ```
 
 If this command reports an error, do not start the containers yet.
@@ -36,7 +36,7 @@ If this command reports an error, do not start the containers yet.
 ## 3. Build and start the full stack
 
 ```powershell
-docker compose up --build -d
+docker compose --env-file .env.docker up --build -d
 ```
 
 Compose starts PostgreSQL, waits for its health check, runs Prisma migrations,
@@ -45,9 +45,9 @@ and then starts the API.
 ## 4. Verify the services
 
 ```powershell
-docker compose ps
-docker compose logs --tail 100 migrate
-docker compose logs --tail 100 api
+docker compose --env-file .env.docker ps
+docker compose --env-file .env.docker logs --tail 100 migrate
+docker compose --env-file .env.docker logs --tail 100 api
 Invoke-RestMethod http://localhost:3000/health
 ```
 
@@ -63,25 +63,25 @@ The API container also has a Docker health check against `/health`.
 Follow API logs:
 
 ```powershell
-docker compose logs -f api
+docker compose --env-file .env.docker logs -f api
 ```
 
 Stop the stack but preserve PostgreSQL data:
 
 ```powershell
-docker compose down
+docker compose --env-file .env.docker down
 ```
 
 Start it again:
 
 ```powershell
-docker compose up -d
+docker compose --env-file .env.docker up -d
 ```
 
 Rebuild after code or dependency changes:
 
 ```powershell
-docker compose up --build -d
+docker compose --env-file .env.docker up --build -d
 ```
 
 ## 6. Database reset â€” destructive
@@ -89,7 +89,7 @@ docker compose up --build -d
 Only if you intentionally want to delete the Docker PostgreSQL data:
 
 ```powershell
-docker compose down -v
+docker compose --env-file .env.docker down -v
 ```
 
 This permanently removes the named `taskflow_postgres_data_v18` volume and all
@@ -108,7 +108,7 @@ mapping in `compose.yaml` from `3000:3000` to `3001:3000`, then use
 Inspect its output:
 
 ```powershell
-docker compose logs migrate
+docker compose --env-file .env.docker logs migrate
 ```
 
 Check that `.env.docker` contains the Docker database URL with hostname `db`,
@@ -119,8 +119,8 @@ not `localhost`, and that the PostgreSQL service is healthy.
 Inspect:
 
 ```powershell
-docker compose logs api
-docker compose ps
+docker compose --env-file .env.docker logs api
+docker compose --env-file .env.docker ps
 ```
 
 The API starts only after the migration service completes successfully.
@@ -156,4 +156,3 @@ This package makes the application reproducibly runnable with Docker Compose.
 A public cloud deployment and automatic CD require a hosting provider, database
 provisioning, and provider-specific secrets. Those should be configured after
 the local Docker stack passes verification; never commit production secrets.
-
